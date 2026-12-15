@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Osobní OS | Plánovač, Výživa & AI Kouč</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #273549;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --purple: #a855f7;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 16px; }
+  .container { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+  @media (max-width: 1024px) { .container { grid-template-columns: 1fr; } }
+  
+  /* Header & Controls */
+  header { grid-column: 1 / -1; background: var(--card); padding: 18px 24px; border-radius: 16px; border: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; }
+  .title-area h1 { font-size: 1.4rem; color: var(--accent); }
+  .title-area p { font-size: 0.85rem; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button { background: var(--card-hover); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: 0.2s; }
+  button:hover { border-color: var(--accent); }
+  button.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+  button.sick-active { background: var(--red); color: white; border-color: var(--red); }
+  
+  /* Priority & Anti-Scroll Bar */
+  .status-bar { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .stat-card { background: var(--card); padding: 14px; border-radius: 12px; border: 1px solid var(--border); }
+  .stat-card h3 { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .stat-card .val { font-size: 1rem; font-weight: 700; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; margin-right: 4px; margin-top: 4px; }
+  
+  /* Schedule Grid */
+  .days-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .day-card { background: var(--card); border-radius: 14px; border: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .day-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .day-header h2 { font-size: 1.1rem; color: var(--accent); }
+  .ig-badge { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid var(--purple); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; }
+  
+  .timeline { display: flex; flex-direction: column; gap: 6px; }
+  .slot { background: rgba(15, 23, 42, 0.6); padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--accent); font-size: 0.85rem; }
+  .slot-time { font-weight: 700; color: var(--muted); font-size: 0.78rem; display: block; }
+  .slot.health { border-left-color: var(--green); }
+  .slot.school { border-left-color: #64748b; }
+  .slot.project { border-left-color: var(--purple); }
+  .slot.sport { border-left-color: var(--orange); }
+  .slot.rest { border-left-color: #06b6d4; }
+  
+  /* Nutrition Box inside Day */
+  .nutrition-box { background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 10px; padding: 10px; font-size: 0.82rem; margin-top: auto; }
+  .nutrition-box strong { color: var(--green); display: block; margin-bottom: 4px; }
+  .lunch-input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 6px; font-size: 0.8rem; margin-bottom: 6px; }
+  
+  /* AI Assistant Panel */
+  .ai-panel { background: var(--card); border-radius: 16px; border: 1px solid var(--border); display: flex; flex-direction: column; height: calc(100vh - 140px); position: sticky; top: 16px; }
+  @media (max-width: 1024px) { .ai-panel { height: 550px; position: static; } }
+  .ai-header { padding: 16px; border-bottom: 1px solid var(--border); }
+  .ai-header h2 { font-size: 1.1rem; color: var(--accent); }
+  .ai-header p { font-size: 0.78rem; color: var(--muted); }
+  
+  .chat-box { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 10px 12px; border-radius: 12px; font-size: 0.85rem; max-width: 90%; white-space: pre-line; }
+  .msg.ai { background: var(--bg); border: 1px solid var(--border); align-self: flex-start; }
+  .msg.user { background: var(--accent); color: #0f172a; font-weight: 500; align-self: flex-end; }
+  
+  .quick-prompts { padding: 8px 14px; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--border); }
+  .quick-prompts button { font-size: 0.72rem; padding: 4px 8px; }
+  
+  .chat-input-area { padding: 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+  .chat-input-area input { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 8px; font-size: 0.85rem; }
+  .chat-input-area button { background: var(--accent); color: #0f172a; }
+
+  .category-nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+  .category-nav button { padding: 10px 16px; }
+  .category-panel { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  .category-panel h2 { color: var(--accent); margin-bottom: 6px; }
+  .category-panel p { color: var(--muted); font-size: .9rem; margin-bottom: 14px; }
+  .mental-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .mental-step { background: rgba(15,23,42,.65); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .mental-step label { display: block; font-weight: 700; margin-bottom: 7px; color: var(--text); }
+  .mental-step small { display: block; color: var(--muted); margin-bottom: 8px; }
+  .mental-step textarea { width: 100%; min-height: 92px; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px; font: inherit; }
+  .mental-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .mental-actions button.primary { background: var(--accent); color: #0f172a; }
+  .mental-stats { color: var(--green); font-weight: 700; }
+  .mental-note { margin-top: 12px; padding: 12px; border-left: 3px solid var(--purple); background: rgba(168,85,247,.08); border-radius: 8px; }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="title-area">
+      <h1>🚀 Osobní OS | Režim, Výživa & Seberozvoj</h1>
+      <p>193 cm / 14 let • Cíl: Energie v 6:15, stabilní růst, projekty & 0 % bezcílného scrollování</p>
+    </div>
+    <div class="controls">
+      <button id="btn-odd" class="active" onclick="setWeekType('odd')">Lichý týden (Po do 14:35)</button>
+      <button id="btn-even" onclick="setWeekType('even')">Sudý týden (Po do 12:05)</button>
+      <button id="btn-sick" onclick="toggleSick()">🤒 Režim Nemoc: VYPNUTO</button>
+      <button onclick="resetAll()" style="color: var(--muted);">Resetovat týden</button>
+    </div>
+  </header>
+
+
+  <nav class="category-nav" aria-label="Kategorie aplikace">
+    <button id="nav-schedule" class="active" onclick="showCategory('schedule')">📅 Týdenní rozvrh</button>
+    <button id="nav-mental" onclick="showCategory('mental')">🧠 Mentální trénink</button>
+  </nav>
+  <section id="mental-category" class="category-panel" hidden>
+    <h2>🧠 Mentální trénink – 5 minut pro tvoje cíle</h2>
+    <p>Krátký mentální nácvik: představ si nejen výsledek, ale hlavně konkrétní chování, kterým se k němu přibližuješ. Potom udělej jeden skutečný krok.</p>
+    <div class="mental-grid">
+      <div class="mental-step"><label for="mental-identity">1. Jakým člověkem se dnes chci stávat?</label><small>Vyber jednu vlastnost, například klid, soustředění nebo vytrvalost.</small><textarea id="mental-identity" placeholder="Dnes budu člověk, který..."></textarea></div>
+      <div class="mental-step"><label for="mental-scene">2. Představ si konkrétní situaci</label><small>Kde jsi, co děláš, co vidíš a slyšíš? Představ si to co nejživěji.</small><textarea id="mental-scene" placeholder="Představuji si, jak..."></textarea></div>
+      <div class="mental-step"><label for="mental-obstacle">3. Překážka a moje reakce</label><small>Co tě může vyrušit nebo odradit? Jak na to zareaguješ?</small><textarea id="mental-obstacle" placeholder="Když nastane..., udělám..."></textarea></div>
+      <div class="mental-step"><label for="mental-action">4. Jeden skutečný krok</label><small>Co konkrétně uděláš dnes? Ať je to malé a splnitelné.</small><textarea id="mental-action" placeholder="Dnes udělám tento první krok..."></textarea></div>
+    </div>
+    <div class="mental-actions">
+      <button class="primary" onclick="completeMentalSession()">✓ Dokončit dnešní vizualizaci</button>
+      <span class="mental-stats" id="mental-stats">Zatím 0 dokončených dní</span>
+    </div>
+    <div class="mental-note"><b>Na závěr:</b> Vizualizace není náhrada práce. Je to krátká příprava na skutečné jednání. Po skončení rovnou udělej první malý krok.</div>
+  </section>
+
+  <div class="status-bar" id="status-bar">
+    <div class="stat-card">
+      <h3>🏆 Žebříček priorit</h3>
+      <div class="val" style="font-size: 0.85rem;">0. Zdraví & Spánek (21:30–5:30)<br>1. Škola • 2. Projekty & Vizualizace<br>3. Sport • 4. Knihy • 5. Hry • 6. Volno</div>
+    </div>
+    <div class="stat-card">
+      <h3>📵 Instagram & Anti-Scroll</h3>
+      <div class="val">Povolený limit: 45 min / týden</div>
+      <div style="font-size: 0.8rem; color: var(--muted);">Pouze Středa (15 min) & Sobota (30 min). Jinak offline aktivity.</div>
+    </div>
+    <div class="stat-card">
+      <h3>🥩 Denní cíl pro 193 cm</h3>
+      <div class="val" style="color: var(--green);">125 – 140 g bílkovin / den</div>
+      <div style="font-size: 0.8rem; color: var(--muted);">Stopka pro kofein ve 14:00 • Min. 2,8 l vody</div>
+    </div>
+    <div class="stat-card">
+      <h3>🧠 Ranní rutina (5:30 – 6:15)</h3>
+      <div class="val">5:30 Vstát • 5:45 Snídaně • 6:15 Bus</div>
+      <div style="font-size: 0.8rem; color: var(--muted);">V buse: 15 min vizualizace dne a cílů (bez mobilu).</div>
+    </div>
+  </div>
+
+  <main class="days-grid" id="schedule-container"></main>
+
+  <aside class="ai-panel">
+    <div class="ai-header">
+      <h2>🤖 Tvůj AI Agent & Kouč</h2>
+      <p>Upravuje rozvrh, počítá jídlo podle obědů, hlídá přetížení a drží ti motivaci.</p>
+    </div>
+    <div class="chat-box" id="chat-box">
+      <div class="msg ai">Čau! Jsem tvůj osobní plánovač a parťák. Můžeš mi napsat:
+• <b>"V pondělí není trénink"</b> (upravím program, abys neztratil tempo)
+• <b>"Přidej trénink ve středu 18:00-19:30"</b> (upravím zátěž i cestu domů)
+• <b>"Oběd úterý: kuře s rýží"</b> (dopočítám ti svačiny a večeři pro růst)
+• Nebo mi prostě napiš, jak se cítíš, když potřebuješ nakopnout nebo se jen vypovídat.</div>
+    </div>
+    <div class="quick-prompts">
+      <button onclick="sendQuick('V pondělí není trénink')">❌ Po bez tréninku</button>
+      <button onclick="sendQuick('Trénink čtvrtek 18:00-19:30')">🕒 Posunout trénink</button>
+      <button onclick="sendQuick('Oběd pondělí: těstoviny s omáčkou')">🍝 Zadat oběd</button>
+      <button onclick="sendQuick('Potřebuji motivaci, nechce se mi')">🔥 Motivace</button>
+      <button onclick="sendQuick('Co mám dělat místo scrollování?')">📵 Místo mobilu</button>
+    </div>
+    <div class="chat-input-area">
+      <input type="text" id="chat-input" placeholder="Napiš příkaz nebo zprávu..." onkeypress="if(event.key==='Enter') handleChat()">
+      <button onclick="handleChat()">Odeslat</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+  const defaultState = {
+    weekType: 'odd', // 'odd' or 'even'
+    isSick: false,
+    lunches: {
+      pondeli: 'Školní oběd (nezadáno)',
+      utery: 'Školní oběd (nezadáno)',
+      streda: 'Školní oběd (nezadáno)',
+      ctvrtek: 'Školní oběd (nezadáno)',
+      patek: 'Školní oběd (nezadáno)',
+      sobota: 'Domácí oběd',
+      nedele: 'Domácí oběd'
+    },
+    customTrainings: {
+      pondeli: '17:00 – 18:30',
+      utery: null,
+      streda: null,
+      ctvrtek: '17:30 – 19:00',
+      patek: null,
+      sobota: null,
+      nedele: null
+    }
+  };
+
+  let state = JSON.parse(localStorage.getItem('userOS_v1')) || JSON.parse(JSON.stringify(defaultState));
+
+  function saveState() {
+    localStorage.setItem('userOS_v1', JSON.stringify(state));
+    render();
+  }
+
+  function setWeekType(type) {
+    state.weekType = type;
+    saveState();
+  }
+
+  function toggleSick() {
+    state.isSick = !state.isSick;
+    saveState();
+    addMsg('ai', state.isSick 
+      ? '🤒 Přepnul jsem tě do REŽIMU NEMOC. Sport a válec jsou zrušené. Tvým úkolem je jen spánek, čaj, dopsání zameškané školy a lehké přemýšlení nad osobními projekty bez tlaku.'
+      : '💪 Super, jsi zpět v plném režimu! Vrátil jsem tréninky, bruslení i zimní přípravu na válci.');
+  }
+
+  function resetAll() {
+    state = JSON.parse(JSON.stringify(defaultState));
+    saveState();
+    addMsg('ai', '🔄 Rozvrh i obědy jsem vrátil do výchozího nastavení.');
+  }
+
+  function analyzeLunch(lunchText) {
+    const l = lunchText.toLowerCase();
+    if (!l || l.includes('nezadáno')) {
+      return {
+        snack: 'Tvaroh / řecký jogurt + banán + hrst ořechů',
+        dinner: '3–4 míchaná vejce / kuřecí prso + celozrnné pečivo + zelenina'
+      };
+    }
+    if (l.includes('sladk') || l.includes('buchtič') || l.includes('knedlík') || l.includes('kaše') || l.includes('těstovin') || l.includes('špaget')) {
+      return {
+        snack: '⚠️ Oběd měl málo bílkovin! Dej si 250g polotučného tvarohu nebo proteinový pudink + 2 vejce.',
+        dinner: 'Silná bílkovinná večeře: Kuřecí maso / tuňák / 4 vejce + zelenina (méně přílohy).'
+      };
+    }
+    if (l.includes('kuře') || l.includes('maso') || l.includes('ryb') || l.includes('řízek') || l.includes('svíčkov') || l.includes('guláš')) {
+      return {
+        snack: '✅ Dobrý základ bílkovin. Odpoledne stačí kefír / jogurt + ovoce nebo toust se šunkou.',
+        dinner: 'Vyvážená večeře: Rýže/brambory + vejce nebo sýr cottage + zelenina.'
+      };
+    }
+    return {
+      snack: 'Řecký jogurt + ovoce + 2 plátky sýra/šunky (pojistka bílkovin).',
+      dinner: 'Těstoviny nebo pečivo s tuňákem / vejci a zeleninou.'
+    };
+  }
+
+  function buildDayData() {
+    const isOdd = state.weekType === 'odd';
+    const sick = state.isSick;
+
+    const days = [
+      {
+        id: 'pondeli',
+        name: 'Pondělí',
+        ig: null,
+        schoolEnd: isOdd ? '14:35 (včetně 1h bruslení)' : '12:05 (včetně 1h bruslení)',
+        homeTime: isOdd ? '16:10' : '13:10',
+        basePlan: isOdd ? [
+          { time: '16:10 – 16:40', title: 'Systematický odpočinek (20 min klid, lehnout si, bez mobilu) + Svačina', type: 'rest' },
+          { time: '16:40 – 17:00', title: 'Přesun na trénink', type: 'sport' }
+        ] : [
+          { time: '13:10 – 13:50', title: 'Systematický odpočinek (30 min úplné vypnutí po škole a bruslení) + Svačina', type: 'rest' },
+          { time: '13:50 – 15:00', title: '1. Škola (úkoly a příprava na úterý)', type: 'school' },
+          { time: '15:00 – 16:15', title: '2. Osobní projekty & podnikání (hluboká práce)', type: 'project' }
+        ]
+      },
+      {
+        id: 'utery',
+        name: 'Úterý',
+        ig: null,
+        schoolEnd: '14:35',
+        homeTime: '16:10',
+        basePlan: [
+          { time: '16:10 – 16:45', title: 'Systematický odpočinek (25 min klid bez obrazovek) + Svačina', type: 'rest' },
+          { time: '16:45 – 17:30', title: '3. Zimní příprava doma: Střed těla (Core) + Ruce (30–40 min)', type: 'sport' },
+          { time: '17:30 – 18:30', title: '1. Škola (učení na středu)', type: 'school' },
+          { time: '18:30 – 19:15', title: '2. Osobní projekty / 4. Čtení knihy', type: 'project' }
+        ]
+      },
+      {
+        id: 'streda',
+        name: 'Středa',
+        ig: '📱 Instagram: max 15 min',
+        schoolEnd: '13:00',
+        homeTime: '14:10',
+        basePlan: [
+          { time: '14:10 – 14:45', title: 'Systematický odpočinek + Svačina (zde můžeš vybrat 15 min Instagram)', type: 'rest' },
+          { time: '14:45 – 15:45', title: '1. Škola (učení + opakování)', type: 'school' },
+          { time: '15:45 – 17:00', title: '2. Osobní projekty a podnikání (hlavní blok týdne)', type: 'project' },
+          { time: '17:00 – 17:45', title: '3. Cyklistický válec (45 min lehká kadence – udržení formy)', type: 'sport' }
+        ]
+      },
+      {
+        id: 'ctvrtek',
+        name: 'Čtvrtek',
+        ig: null,
+        schoolEnd: '13:00',
+        homeTime: '14:10',
+        basePlan: [
+          { time: '14:10 – 14:45', title: 'Systematický odpočinek (30 min reset mozku) + Svačina', type: 'rest' },
+          { time: '14:45 – 15:45', title: '1. Škola (úkoly a příprava)', type: 'school' },
+          { time: '15:45 – 16:50', title: '2. Osobní projekty / 4. Kniha', type: 'project' }
+        ]
+      },
+      {
+        id: 'patek',
+        name: 'Pátek',
+        ig: null,
+        schoolEnd: '12:05',
+        homeTime: '13:10',
+        basePlan: [
+          { time: '13:10 – 13:50', title: 'Systematický odpočinek + Svačina', type: 'rest' },
+          { time: '13:50 – 14:30', title: '1. Škola (vyřídit vše na pondělí hned v pátek = čistý víkend)', type: 'school' },
+          { time: '14:30 – 15:15', title: '3. Zimní příprava doma: Střed těla (Core) + Ruce (pokud nebyl náročný čtvrtek)', type: 'sport' },
+          { time: '15:15 – 16:45', title: '2. Osobní projekty (kreativní práce)', type: 'project' },
+          { time: '16:45 – 18:30', title: '5. Hry / 6. Volný čas (zasloužený odpočinek bez výčitek)', type: 'rest' }
+        ]
+      },
+      {
+        id: 'sobota',
+        name: 'Sobota',
+        ig: '📱 Instagram: max 30 min',
+        schoolEnd: 'Víkend (Vstávání max v 7:30!)',
+        homeTime: 'Doma',
+        basePlan: [
+          { time: '07:30 – 09:00', title: 'Ranní rituál, vydatná snídaně, 15 min vizualizace cílů', type: 'health' },
+          { time: '09:00 – 10:30', title: '2. Osobní projekty a podnikání (hluboké soustředění)', type: 'project' },
+          { time: '10:30 – 11:30', title: '3. Cyklistický válec (50–60 min vytrvalost + strečink)', type: 'sport' },
+          { time: '13:00 – 17:00', title: '4. Knihy / 5. Hry / 6. Volný čas + Instagram (max 30 min)', type: 'rest' },
+          { time: '21:30 – 22:00', title: 'Večerka nejpozději ve 22:00 (ochrana pondělního vstávání)', type: 'health' }
+        ]
+      },
+      {
+        id: 'nedele',
+        name: 'Neděle',
+        ig: null,
+        schoolEnd: 'Víkend (Vstávání max v 7:30!)',
+        homeTime: 'Doma',
+        basePlan: [
+          { time: '07:30 – 09:30', title: 'Klidné ráno, snídaně, procházka venku na denním světle', type: 'health' },
+          { time: '10:00 – 11:30', title: '4. Knihy / 2. Osobní projekty', type: 'project' },
+          { time: '15:00 – 16:00', title: '📋 NEDĚLNÍ PLÁNOVÁNÍ: Úprava rozvrhu na příští týden + chystání věcí', type: 'school' },
+          { time: '16:00 – 18:30', title: '5. Hry / 6. Volný čas & regenerace', type: 'rest' },
+          { time: '20:45 – 21:30', title: 'Příprava snídaně a tašky na pondělí -> Spánek přesně ve 21:30', type: 'health' }
+        ]
+      }
+    ];
+
+    return days.map(d => {
+      let timeline = [];
+
+      // Ranní blok pro všední dny
+      if (!['sobota', 'nedele'].includes(d.id)) {
+        timeline.push({
+          time: '05:30 – 06:15',
+          title: 'Vstát (světlo+voda) -> Snídaně -> 6:15 Bus (vizualizace & seberozvoj)',
+          type: 'health'
+        });
+        timeline.push({
+          time: `Dopoledne – ${d.schoolEnd}`,
+          title: sick ? '🤒 NEMOC: Doma v klidu, čaj, spánek navíc' : `1. Škola (doma v ${d.homeTime})`,
+          type: 'school'
+        });
+      }
+
+      if (sick) {
+        timeline.push({
+          time: 'Odpoledne (Režim Nemoc)',
+          title: '1. Dopisování zameškaného učiva (max 45 min v kuse, pak pauza)',
+          type: 'school'
+        });
+        timeline.push({
+          time: 'Podvečer (Režim Nemoc)',
+          title: '2. Osobní projekty & seberozvoj (lehké plánování, nápady) + 4. Kniha',
+          type: 'project'
+        });
+      } else {
+        timeline = timeline.concat(d.basePlan);
+
+        // Dynamický trénink + cesta domů
+        const tr = state.customTrainings[d.id];
+        if (tr) {
+          // Pokud je trénink ve středu nebo v úterý, nahradí domácí cvičení/válec, aby se nepřetížil
+          timeline = timeline.filter(item => !item.title.includes('Zimní příprava') && !item.title.includes('Cyklistický válec'));
+          timeline.push({
+            time: tr,
+            title: '3. TRÉNINK (nepřepálit tempo, nechat si rezervu na večer)',
+            type: 'sport'
+          });
+          timeline.push({
+            time: 'Po tréninku (+25 min cesta)',
+            title: 'Cesta domů + Večeře (bílkoviny + sacharidy pro regeneraci)',
+            type: 'health'
+          });
+        } else if (d.id === 'pondeli' || d.id === 'ctvrtek') {
+          // Pokud byl trénink zrušen
+          timeline.push({
+            time: '17:00 – 18:30 (Náhradní program)',
+            title: '3. Lehký Core & ruce doma (25 min) + 2. Osobní projekty / 1. Škola',
+            type: 'project'
+          });
+        }
+      }
+
+      // Večerní blok pro všední dny
+      if (!['sobota', 'nedele'].includes(d.id)) {
+        timeline.push({
+          time: '20:00 – 21:30',
+          title: 'Seriál (do 20:45, filtr modrého světla) -> Hygiena & příprava věcí -> 21:30 Spánek',
+          type: 'health'
+        });
+      }
+
+      return { ...d, timeline };
+    });
+  }
+
+  function updateLunch(dayId, val) {
+    state.lunches[dayId] = val;
+    localStorage.setItem('userOS_v1', JSON.stringify(state));
+    render();
+  }
+
+  function render() {
+    document.getElementById('btn-odd').className = state.weekType === 'odd' ? 'active' : '';
+    document.getElementById('btn-even').className = state.weekType === 'even' ? 'active' : '';
+    const sickBtn = document.getElementById('btn-sick');
+    sickBtn.className = state.isSick ? 'sick-active' : '';
+    sickBtn.innerText = state.isSick ? '🤒 Režim Nemoc: ZAPNUTO' : '🤒 Režim Nemoc: VYPNUTO';
+
+    const container = document.getElementById('schedule-container');
+    container.innerHTML = '';
+
+    const days = buildDayData();
+    days.forEach(d => {
+      const mealPlan = analyzeLunch(state.lunches[d.id]);
+      const card = document.createElement('div');
+      card.className = 'day-card';
+      card.innerHTML = `
+        <div class="day-header">
+          <h2>${d.name}</h2>
+          ${d.ig ? `<span class="ig-badge">${d.ig}</span>` : `<span style="font-size:0.75rem; color:var(--muted)">🚫 Bez IG</span>`}
+        </div>
+        <div class="timeline">
+          ${d.timeline.map(s => `
+            <div class="slot ${s.type}">
+              <span class="slot-time">${s.time}</span>
+              ${s.title}
+            </div>
+          `).join('')}
+        </div>
+        <div class="nutrition-box">
+          <strong>🥗 Výživa & Školní oběd (cíl 130g bílkovin)</strong>
+          <input class="lunch-input" type="text" value="${state.lunches[d.id]}" 
+                 onchange="updateLunch('${d.id}', this.value)" 
+                 placeholder="Zadej oběd (např. svíčková, rizoto...)">
+          <div><b>Svačina:</b> ${mealPlan.snack}</div>
+          <div style="margin-top:3px;"><b>Večeře:</b> ${mealPlan.dinner}</div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function addMsg(sender, text) {
+    const box = document.getElementById('chat-box');
+    const div = document.createElement('div');
+    div.className = `msg ${sender}`;
+    div.innerHTML = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendQuick(text) {
+    document.getElementById('chat-input').value = text;
+    handleChat();
+  }
+
+  function detectDay(text) {
+    const t = text.toLowerCase();
+    if (t.includes('ponděl') || t.includes('pondel')) return 'pondeli';
+    if (t.includes('úter') || t.includes('uter')) return 'utery';
+    if (t.includes('střed') || t.includes('stred')) return 'streda';
+    if (t.includes('čtvrt') || t.includes('ctvrt')) return 'ctvrtek';
+    if (t.includes('pát') || t.includes('pat')) return 'patek';
+    if (t.includes('sobot')) return 'sobota';
+    if (t.includes('neděl') || t.includes('nedel')) return 'nedele';
+    return null;
+  }
+
+  function handleChat() {
+    const input = document.getElementById('chat-input');
+    const raw = input.value.trim();
+    if (!raw) return;
+    addMsg('user', raw);
+    input.value = '';
+
+    const text = raw.toLowerCase();
+    const day = detectDay(text);
+
+    // 1. Zrušení tréninku
+    if ((text.includes('není trénink') || text.includes('zruš') || text.includes('nebude trénink') || text.includes('odstraň')) && day) {
+      state.customTrainings[day] = null;
+      saveState();
+      addMsg('ai', `✅ Zrušil jsem trénink v den: <b>${day.toUpperCase()}</b>.\n\nAby ses nezastavil, doplnil jsem do toho okna lehké posílení středu těla doma (25 min) a extra čas na tvoje <b>osobní projekty a školu</b>. Nezapomeň jít spát ve 21:30!`);
+      return;
+    }
+
+    // 2. Přidání nebo posunutí tréninku
+    if ((text.includes('trénink') || text.includes('přidej') || text.includes('posuň')) && day) {
+      const timeMatch = raw.match(/(\d{1,2}[:.]\d{2}\s*[-–]\s*\d{1,2}[:.]\d{2})/);
+      const newTime = timeMatch ? timeMatch[1] : '18:00 – 19:30';
+      state.customTrainings[day] = newTime;
+      saveState();
+      addMsg('ai', `✅ Nastavil jsem trénink pro <b>${day.toUpperCase()}</b> na čas <b>${newTime}</b> (+25 min cesta domů).\n\nAutomaticky jsem na tento den zrušil domácí cvičení/válec, aby ses nepřetížil a měl jsi energii i na školu a osobní projekty. Po návratu si dej pořádnou večeři s bílkovinami!`);
+      return;
+    }
+
+    // 3. Zadání oběda
+    if (text.includes('oběd') || text.includes('obed')) {
+      const targetDay = day || 'pondeli';
+      const meal = raw.split(':')[1] ? raw.split(':')[1].trim() : raw;
+      state.lunches[targetDay] = meal;
+      saveState();
+      const advice = analyzeLunch(meal);
+      addMsg('ai', `🍽️ Uložil jsem oběd pro <b>${targetDay.toUpperCase()}</b>: <i>${meal}</i>.\n\n<b>Úprava zbytku dne pro tvých 193 cm:</b>\n• Svačina: ${advice.snack}\n• Večeře: ${advice.dinner}`);
+      return;
+    }
+
+    // 4. Nemoc
+    if (text.includes('nemoc') || text.includes('nachlaz') || text.includes('teplot')) {
+      if (!state.isSick) toggleSick();
+      else addMsg('ai', 'Už jsi v režimu Nemoc. Odpočívej, pij teplý čaj a netlač na výkon.');
+      return;
+    }
+
+    // 5. Anti-scroll / nuda
+    if (text.includes('scroll') || text.includes('nud') || text.includes('mobil') || text.includes('instagram')) {
+      addMsg('ai', `📵 <b>STOP! Tady je 5 okamžitých věcí místo mobilu (vyber si jednu na 15 minut):</b>\n1. Vezmi papír a napiš 3 nápady pro svůj osobní projekt / podnikání.\n2. Přečti 10 stránek ze své rozečtené knihy.\n3. Udělej si 3 série prkna (plank) a protažení zad (tvých 193 cm ti poděkuje).\n4. Zavři na 5 minut oči a projdi si vizualizaci toho, kde chceš být za rok.\n5. Nachystej si věci a snídani na zítřejší 5:30.`);
+      return;
+    }
+
+    // 6. Motivace / Psycholog / Vykecání
+    if (text.includes('motivac') || text.includes('nechce se') || text.includes('unaven') || text.includes('těžk') || text.includes('nestíh')) {
+      addMsg('ai', `🔥 <b>Hele, poslouchej:</b> Je ti 14, měříš 193 cm, vstáváš v 5:30, sportuješ a ještě buduješ vlastní projekty. To, co děláš, nedělá 99 % tvých vrstevníků.\n\nPokud jsi dnes vyčerpaný, <b>nevyčítej si to</b>. Dneska uber plyn na tréninku, udělej jen to nejnutnější do školy, odlož mobil a jdi spát přesně ve 21:30. Disciplína není o tom se zničit, ale vydržet dlouhodobě. Co konkrétně tě teď nejvíc štve nebo brzdí? Klidně se vypovídej.`);
+      return;
+    }
+
+    // Výchozí konverzační odpověď (vykecávatel & kouč)
+    addMsg('ai', `Rozumím ti. Jsem tu jako tvůj parťák – pokud se chceš jen vypovídat ze školy, tréninku nebo projektů, klidně piš dál.\n\nPokud chceš upravit rozvrh, napiš konkrétní den a co se mění (např. <i>"V pondělí není trénink"</i> nebo <i>"Oběd středa: rizoto"</i>) a já to hned přepočítám.`);
+  }
+
+  // Kategorie aplikace: rozvrh a mentální trénink
+  function showCategory(category) {
+    const mental = category === 'mental';
+    document.getElementById('mental-category').hidden = !mental;
+    document.getElementById('status-bar').hidden = mental;
+    document.getElementById('schedule-container').hidden = mental;
+    document.querySelector('.ai-panel').hidden = mental;
+    document.getElementById('nav-schedule').classList.toggle('active', !mental);
+    document.getElementById('nav-mental').classList.toggle('active', mental);
+    if (mental) updateMentalStats();
+  }
+
+  function getMentalLog() {
+    try { return JSON.parse(localStorage.getItem('userOS_mental_v1') || '[]'); }
+    catch (_) { return []; }
+  }
+
+  function updateMentalStats() {
+    const days = getMentalLog();
+    document.getElementById('mental-stats').textContent = `Dokončeno ${days.length} ${days.length === 1 ? 'den' : days.length >= 2 && days.length <= 4 ? 'dny' : 'dní'} · dnešní vizualizace ${days.includes(new Date().toISOString().slice(0,10)) ? 'splněna' : 'čeká na tebe'}`;
+  }
+
+  function completeMentalSession() {
+    const ids = ['mental-identity','mental-scene','mental-obstacle','mental-action'];
+    const values = ids.map(id => document.getElementById(id).value.trim());
+    if (values.some(value => !value)) {
+      alert('Vyplň prosím všechny čtyři kroky. Nemusí být dlouhé – stačí pár vět.');
+      return;
+    }
+    const today = new Date().toISOString().slice(0,10);
+    const days = getMentalLog();
+    if (!days.includes(today)) days.push(today);
+    localStorage.setItem('userOS_mental_v1', JSON.stringify(days));
+    updateMentalStats();
+    alert('Skvělé. Vizualizaci máš pro dnešek splněnou. Teď udělej svůj první malý krok.');
+  }
+
+  updateMentalStats();
+
+  render();
+</script>
+</body>
+</html>
