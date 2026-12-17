@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const SUPABASE_URL="https://lxlhigekxydfpnjajefx.supabase.co";
-const SUPABASE_KEY="sb_publishable_ush5tIHAIhiRYXbJz5HE5A_99Zm8XFn";
+const SUPABASE_URL="https://zyjkbajnikdyycmdyrce.supabase.co";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp5amtiYWpuaWtkeXljbWR5cmNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MTA1NjUsImV4cCI6MjExMzA4NjU2NX0.a_qF-Wr21HHK-WklSusM9JXuoQQVvzG9Fze9T6x4gX0";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const names=["pondeli","utery","streda","ctvrtek","patek","sobota","nedele"];
